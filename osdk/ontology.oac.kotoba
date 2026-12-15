@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-7319
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.handicraftworkshopschedulinglogistics.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-7319")
+  (:iri-base "https://itonami.cloud/ns/handicraft-workshop-scheduling-logistics#")
+
+  (class :handicraft-workshop-scheduling-logistics/WorkshopCrewMember
+    (:extends [:kotoba/Resource])
+    (:implements [:handicraft-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :handicraft-workshop-scheduling-logistics/entityId)
+    (:required [:handicraft-workshop-scheduling-logistics/entityId :handicraft-workshop-scheduling-logistics/crewName :handicraft-workshop-scheduling-logistics/roleClassification :handicraft-workshop-scheduling-logistics/certificationLevel :handicraft-workshop-scheduling-logistics/activeSince :handicraft-workshop-scheduling-logistics/isActive])
+    (:invariant "No action on any objectType may execute without a corresponding GovernorAuditEntry with isApproved=true.")
+    (:meaning "Enforces that all state-mutating actions pass through the craft-coord-governor before execution."))
+
+  (class :handicraft-workshop-scheduling-logistics/CraftTaskRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:handicraft-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :handicraft-workshop-scheduling-logistics/entityId)
+    (:required [:handicraft-workshop-scheduling-logistics/entityId :handicraft-workshop-scheduling-logistics/taskDescription :handicraft-workshop-scheduling-logistics/estimatedHours :handicraft-workshop-scheduling-logistics/priorityTier :handicraft-workshop-scheduling-logistics/scheduledStart :handicraft-workshop-scheduling-logistics/isCompleted])
+    (:invariant "A WorkshopCrewMember may only be linked to CraftTaskRecords where isActive=true and certificationLevel >= task priorityTier.")
+    (:meaning "Maintains referential integrity between crew members and their assigned tasks."))
+
+  (class :handicraft-workshop-scheduling-logistics/MaterialSupplyItem
+    (:extends [:kotoba/Resource])
+    (:implements [:handicraft-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :handicraft-workshop-scheduling-logistics/entityId)
+    (:required [:handicraft-workshop-scheduling-logistics/entityId :handicraft-workshop-scheduling-logistics/materialName :handicraft-workshop-scheduling-logistics/quantityOnHand :handicraft-workshop-scheduling-logistics/unitCost :handicraft-workshop-scheduling-logistics/lastRestocked :handicraft-workshop-scheduling-logistics/isLowStock])
+    (:invariant "A CraftTaskRecord cannot transition to scheduled state if any linked MaterialSupplyItem has isLowStock=true.")
+    (:meaning "Prevents task scheduling when required materials are below minimum stock levels."))
+
+  (class :handicraft-workshop-scheduling-logistics/WorkshopHazardLog
+    (:extends [:kotoba/Resource])
+    (:implements [:handicraft-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :handicraft-workshop-scheduling-logistics/entityId)
+    (:required [:handicraft-workshop-scheduling-logistics/entityId :handicraft-workshop-scheduling-logistics/hazardDescription :handicraft-workshop-scheduling-logistics/severityLevel :handicraft-workshop-scheduling-logistics/reportedAt :handicraft-workshop-scheduling-logistics/isResolved :handicraft-workshop-scheduling-logistics/resolvedAt])
+    (:invariant "If any WorkshopHazardLog linked to a WorkshopCrewMember has severityLevel >= 3 and isResolved=false, that crew member's task assignments are")
+    (:meaning "Ensures high-severity hazards trigger mandatory review before further task assignment."))
+
+  (class :handicraft-workshop-scheduling-logistics/GovernorAuditEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:handicraft-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :handicraft-workshop-scheduling-logistics/entityId)
+    (:required [:handicraft-workshop-scheduling-logistics/entityId :handicraft-workshop-scheduling-logistics/actionType :handicraft-workshop-scheduling-logistics/actorIdentity :handicraft-workshop-scheduling-logistics/occurredAt :handicraft-workshop-scheduling-logistics/isApproved :handicraft-workshop-scheduling-logistics/governorVersion])
+    (:invariant "Once a GovernorAuditEntry is persisted, no ActionType may modify its properties; only new entries may be appended.")
+    (:meaning "Guarantees that governor audit entries cannot be modified after creation."))
+
+  (class :handicraft-workshop-scheduling-logistics/SupplyCoordinationOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:handicraft-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :handicraft-workshop-scheduling-logistics/entityId)
+    (:required [:handicraft-workshop-scheduling-logistics/entityId :handicraft-workshop-scheduling-logistics/orderReference :handicraft-workshop-scheduling-logistics/requestedQuantity :handicraft-workshop-scheduling-logistics/expectedDelivery :handicraft-workshop-scheduling-logistics/isFulfilled :handicraft-workshop-scheduling-logistics/totalCost])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A logistics coordination order managing material procurement and delivery scheduling for the workshop."))
+
+  (relation :handicraft-workshop-scheduling-logistics/crewAssignedToTask
+    (:from :handicraft-workshop-scheduling-logistics/WorkshopCrewMember)
+    (:to :handicraft-workshop-scheduling-logistics/CraftTaskRecord)
+    (:foreign-key :handicraft-workshop-scheduling-logistics/entityId))
+
+  (relation :handicraft-workshop-scheduling-logistics/taskRequiresMaterial
+    (:from :handicraft-workshop-scheduling-logistics/CraftTaskRecord)
+    (:to :handicraft-workshop-scheduling-logistics/MaterialSupplyItem)
+    (:foreign-key :handicraft-workshop-scheduling-logistics/entityId))
+
+  (relation :handicraft-workshop-scheduling-logistics/hazardReportedByCrew
+    (:from :handicraft-workshop-scheduling-logistics/WorkshopCrewMember)
+    (:to :handicraft-workshop-scheduling-logistics/WorkshopHazardLog)
+    (:foreign-key :handicraft-workshop-scheduling-logistics/entityId))
+
+  (relation :handicraft-workshop-scheduling-logistics/orderFulfillsMaterial
+    (:from :handicraft-workshop-scheduling-logistics/SupplyCoordinationOrder)
+    (:to :handicraft-workshop-scheduling-logistics/MaterialSupplyItem)
+    (:foreign-key :handicraft-workshop-scheduling-logistics/entityId))
+
+  (relation :handicraft-workshop-scheduling-logistics/governorAuditsTask
+    (:from :handicraft-workshop-scheduling-logistics/GovernorAuditEntry)
+    (:to :handicraft-workshop-scheduling-logistics/CraftTaskRecord)
+    (:foreign-key :handicraft-workshop-scheduling-logistics/entityId))
+
+  (action :handicraft-workshop-scheduling-logistics/assign-crew-to-task
+    (:target :handicraft-workshop-scheduling-logistics/CraftTaskRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Assigns a workshop crew member to a craft task record, updating scheduling and triggering governor approval."))
+
+  (action :handicraft-workshop-scheduling-logistics/log-workshop-hazard
+    (:target :handicraft-workshop-scheduling-logistics/WorkshopHazardLog)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Records a new safety hazard observation in the workshop hazard log with severity and timestamp."))
+
+  (action :handicraft-workshop-scheduling-logistics/create-supply-order
+    (:target :handicraft-workshop-scheduling-logistics/SupplyCoordinationOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Initiates a new supply coordination order for material procurement and delivery scheduling."))
+
+  (action :handicraft-workshop-scheduling-logistics/resolve-hazard-entry
+    (:target :handicraft-workshop-scheduling-logistics/WorkshopHazardLog)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a workshop hazard log entry as resolved and records the resolution timestamp."))
+
+  (action :handicraft-workshop-scheduling-logistics/complete-craft-task
+    (:target :handicraft-workshop-scheduling-logistics/CraftTaskRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a craft task record as completed and triggers downstream material consumption tracking."))
+
+)
