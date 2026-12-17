@@ -1,22 +1,16 @@
-export {
-  assignCrewToTask,
-  completeCraftTask,
-  createSupplyOrder,
-  logWorkshopHazard,
-  resolveHazardEntry,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  CraftTaskRecord,
-  GovernorAuditEntry,
-  MaterialSupplyItem,
-  SupplyCoordinationOrder,
-  WorkshopCrewMember,
-  WorkshopHazardLog,
+  RepositoryAnchor,
+  Isco7319ConceptNode,
+  Isco7319CrosswalkEdge,
+  Isco7319Receipt,
+  Isco7319SchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
